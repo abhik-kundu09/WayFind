@@ -1,12 +1,10 @@
 # syntax=docker/dockerfile:1.7
 
-###############################################################################
-# Builder - resolve and install dependencies into a self-contained /app/.venv
-###############################################################################
+# ---------------------------------------------------------------------------
+# Builder: install locked dependencies into /app/.venv
+# ---------------------------------------------------------------------------
 FROM python:3.11-slim-bookworm AS builder
 
-# uv is copied from its official image rather than pip-installed, so the
-# builder never needs a network round trip for uv itself.
 COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -15,71 +13,61 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# Dependency layer. Only pyproject.toml + uv.lock are copied here, so this
-# layer is reused on every build where the dependency set has not changed.
+# Only the dependency files are copied here, so this layer is cached until
+# the dependencies change.
 COPY pyproject.toml uv.lock ./
 
-# --no-install-project: this project has no [build-system], the source is
-# copied in directly rather than installed as a package.
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 
 
-###############################################################################
+# ---------------------------------------------------------------------------
 # Runtime
-###############################################################################
+# ---------------------------------------------------------------------------
 FROM python:3.11-slim-bookworm AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /uvx /bin/
 
-# curl is used by the container healthcheck against /health.
+# curl is used by the healthcheck.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Run as a non-root user. The local MCP servers are spawned as child
-# processes, so they inherit this user too.
-RUN groupadd --system --gid 1001 app \
-    && useradd --system --uid 1001 --gid app --create-home app
+# Run as a non-root user.
+RUN groupadd --system --gid 1001 wayfind \
+    && useradd --system --uid 1001 --gid wayfind --create-home wayfind
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/app/.venv/bin:/home/app/.local/bin:$PATH" \
+    PATH="/app/.venv/bin:/home/wayfind/.local/bin:$PATH" \
     VIRTUAL_ENV=/app/.venv \
-    UV_CACHE_DIR=/home/app/.cache/uv \
-    UV_TOOL_DIR=/home/app/.local/share/uv/tools \
-    HOST=0.0.0.0 \
+    UV_CACHE_DIR=/home/wayfind/.cache/uv \
+    UV_TOOL_DIR=/home/wayfind/.local/share/uv/tools \
     PORT=8000
 
 WORKDIR /app
 
-COPY --from=builder --chown=app:app /app/.venv /app/.venv
+COPY --from=builder --chown=wayfind:wayfind /app/.venv /app/.venv
 
-# The aviationstack MCP server is launched at runtime with `uvx
-# aviationstack-mcp` (see src/mcp_servers/config.py). Installing it at build
-# time means the first flight request does not have to download it, and the
-# container works even when outbound PyPI access is blocked.
-#
-# The mcp<2 pin matches src/mcp_servers/config.py - aviationstack-mcp uses the
-# v1 FastMCP API that mcp 2.x renamed to MCPServer. It also requires Python
-# >= 3.13, so uv provisions that interpreter for the tool environment only;
-# the app itself still runs on 3.11.
-USER app
+USER wayfind
+
+# The flight agent launches the AviationStack MCP server with `uvx`.
+# Installing it at build time avoids a download on the first request.
+# mcp<2 matches src/mcp_servers/config.py. The tool needs Python 3.13, which
+# uv provisions for the tool environment only; the app still runs on 3.11.
+# If the install fails the build continues and uvx fetches it at runtime.
 RUN uv tool install --with "mcp<2" aviationstack-mcp \
-    || echo "WARNING: could not pre-install aviationstack-mcp; uvx will fetch it on first use"
+    || echo "WARNING: aviationstack-mcp not pre-installed; uvx will fetch it on first use"
 
-COPY --chown=app:app app.py ./
-COPY --chown=app:app src/ ./src/
-COPY --chown=app:app frontend/ ./frontend/
+COPY --chown=wayfind:wayfind app.py ./
+COPY --chown=wayfind:wayfind src/ ./src/
+COPY --chown=wayfind:wayfind frontend/ ./frontend/
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl --fail --silent http://127.0.0.1:${PORT}/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl --fail --silent "http://127.0.0.1:${PORT}/health" || exit 1
 
-# Always bind 0.0.0.0. Inside a container that is the only correct answer, and
-# hard-coding it means a stray HOST=127.0.0.1 in the environment - copied from
-# a local .env into a hosting dashboard, say - cannot make the service
-# unreachable. PORT stays configurable because hosts assign it (Render sends
-# 10000 by default).
-CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Bind 0.0.0.0 so the container is reachable. PORT is set by the host
+# (Render injects its own) and defaults to 8000.
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT}"]
