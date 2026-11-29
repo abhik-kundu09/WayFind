@@ -1,5 +1,5 @@
 [project]
-name = "multi-agent-travel-agent-planner"
+name = "wayfind"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"

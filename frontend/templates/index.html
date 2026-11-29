@@ -1,69 +1,72 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TravelBrain AI — Multi-Agent Travel Planner</title>
-  <meta name="description" content="A LangGraph multi-agent system that plans flights, hotels, weather and day-by-day itineraries." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Wayfind — AI trip planner</title>
+  <meta name="description" content="Describe a trip in plain English. Wayfind's agents research flights, hotels and weather and write a day-by-day plan." />
+  <meta name="theme-color" id="themeColor" content="#eef6f5" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d3b4a'/%3E%3Cpath d='M4 15l4.5-7 3.5 5 2.5-3L20 15' fill='none' stroke='%23f2f9f8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 19c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0' fill='none' stroke='%23f2f9f8' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <!-- set the theme before first paint so there is no flash -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("wayfind.theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
 
-  <!-- ambient background -->
-  <div class="aurora" aria-hidden="true">
-    <span class="blob blob-1"></span>
-    <span class="blob blob-2"></span>
-    <span class="blob blob-3"></span>
-    <span class="grid"></span>
-  </div>
-
-  <div class="layout">
+  <div class="layout" id="appLayout">
     <main class="main">
 
       <header class="topbar">
-        <a class="brand" href="/">
+        <a class="brand" href="/" aria-label="Wayfind home">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.8.8 0 0 0-.8 1.3L8 11l-2 2-2.2-.5a.6.6 0 0 0-.6 1L5 16l2.5 1.8a.6.6 0 0 0 1-.6L8 15l2-2 3.5 4a.8.8 0 0 0 1.3-.8Z"/>
+              <path d="M4 15l4.5-7 3.5 5 2.5-3L20 15"/>
+              <path d="M4 19c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0"/>
             </svg>
           </span>
-          <span class="brand-text">
-            <strong>TravelBrain</strong>
-            <em>AI</em>
-          </span>
+          <span class="brand-text">Wayfind</span>
         </a>
 
         <div class="topbar-actions">
-          <button class="status" id="apiStatus" data-state="checking" type="button" title="Open settings">
-            <span class="status-dot"></span>
+          <button class="status" id="apiStatus" data-state="checking" type="button" title="Open settings" aria-label="Checking API. Open settings">
+            <span class="status-dot" aria-hidden="true"></span>
             <span class="status-text">Checking…</span>
           </button>
 
-          <button class="btn btn-soft btn-sm" id="newTripBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <button class="btn btn-soft btn-sm" id="newTripBtn" type="button" title="Start a new trip" aria-label="New trip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span class="btn-label">New trip</span>
           </button>
 
-          <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle colour theme" title="Toggle theme">
+            <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+            <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
           </button>
 
-          <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle colour theme" title="Toggle theme">
-            <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
-            <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settingsDrawer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
           </button>
         </div>
       </header>
 
       <div class="conversation" id="conversation">
 
-        <!-- ---------- no live API: shown instead of the hero ---------- -->
+        <!-- no live API: shown instead of the hero -->
         <section class="gate" id="setupGate" hidden>
-          <span class="gate-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-          </span>
-
-          <h2>No Live API</h2>
+          <h2>No live API</h2>
           <p class="gate-sub" id="gateSub">
             The server has no API keys configured, so the agents cannot run.
             Add them below to start planning.
@@ -84,42 +87,55 @@
           </p>
         </section>
 
-        <!-- ---------- empty / hero state ---------- -->
+        <!-- empty state -->
         <section class="hero" id="hero">
-          <h2>Tell us the trip.<br />We&rsquo;ll handle the <span class="grad">logistics</span>.</h2>
+          <div class="scene" aria-hidden="true">
+            <svg viewBox="0 0 800 64" preserveAspectRatio="xMidYMid slice" focusable="false">
+              <rect class="sc-sky" width="800" height="64"/>
+
+              <g class="scene-beach">
+                <circle class="sc-sun" cx="480" cy="24" r="11"/>
+                <path class="sc-w1" d="M0 34 C100 28 200 40 300 34 S500 28 600 34 S740 40 800 34 V64 H0Z"/>
+                <path class="sc-w2" d="M0 44 C90 36 180 50 280 44 S450 36 550 44 S720 50 800 44 V64 H0Z"/>
+                <path class="sc-w3" d="M0 54 C100 47 200 60 300 54 S500 47 600 54 S740 60 800 54 V64 H0Z"/>
+              </g>
+
+              <g class="scene-mountain">
+                <circle class="sc-star" cx="40" cy="14" r="1"/>
+                <circle class="sc-star" cx="150" cy="22" r="1"/>
+                <circle class="sc-star" cx="560" cy="12" r="1"/>
+                <circle class="sc-star" cx="720" cy="18" r="1"/>
+                <circle class="sc-glow" cx="480" cy="22" r="8"/>
+                <path class="sc-far" d="M0 40 L80 24 L150 38 L240 18 L330 10 L410 34 L480 28 L560 40 L650 22 L730 38 L800 30 V64 H0Z"/>
+                <polygon class="sc-snow" points="330,10 322,22 327,19 330,24 334,19 339,22"/>
+                <path class="sc-mid" d="M0 52 L60 40 L140 50 L240 32 L330 50 L430 38 L520 52 L640 36 L740 50 L800 42 V64 H0Z"/>
+                <path class="sc-near" d="M0 62 L100 52 L200 60 L320 48 L430 60 L560 50 L680 60 L800 52 V64 H0Z"/>
+              </g>
+            </svg>
+          </div>
+
+          <h1 class="hero-title">Where to next?</h1>
           <p class="hero-sub">
-            Flights, hotels, weather and a realistic day-by-day itinerary — researched
-            by specialised agents and assembled into one plan.
+            Tell us where you&rsquo;re headed. We&rsquo;ll help bring your flights, stay, weather and itinerary together.
           </p>
 
-          <div class="suggestions" id="suggestions">
-            <button class="suggestion" type="button" data-prompt="Plan a 7 day Japan trip from Dhaka in April with a mid-range budget, focused on food and temples.">
-              <span class="suggestion-emoji">🇯🇵</span>
-              <span class="suggestion-body">
-                <strong>7 days in Japan</strong>
-                <small>From Dhaka · food &amp; temples</small>
-              </span>
+          <p class="quick-label" id="quickLabel">Quick starts</p>
+          <div class="suggestions" id="suggestions" role="group" aria-labelledby="quickLabel">
+            <button class="quick suggestion" type="button" data-prompt="Plan a 7 day Japan trip from Delhi in April with a mid-range budget, focused on food and temples.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6.5-11 3.5 6 2-3L21 19z"/></svg>
+              <span>7 days in Japan</span>
             </button>
-            <button class="suggestion" type="button" data-prompt="I want a 5 day Paris trip in July from Delhi. Find flights, hotels near the centre and an itinerary under $2000.">
-              <span class="suggestion-emoji">🗼</span>
-              <span class="suggestion-body">
-                <strong>Paris under $2000</strong>
-                <small>5 days · July · from Delhi</small>
-              </span>
+            <button class="quick suggestion" type="button" data-prompt="Plan a budget 4 day trip to Goa from Delhi with beaches, good food and a relaxed pace.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M3 16c3-2.2 6-2.2 9 0s6 2.2 9 0M3 20.5c3-2.2 6-2.2 9 0s6 2.2 9 0"/></svg>
+              <span>Budget trip to Goa</span>
             </button>
-            <button class="suggestion" type="button" data-prompt="Plan a 4 day beach getaway to Bali from Singapore next month for two people, relaxed pace.">
-              <span class="suggestion-emoji">🏝️</span>
-              <span class="suggestion-body">
-                <strong>Bali long weekend</strong>
-                <small>4 days · 2 travellers</small>
-              </span>
+            <button class="quick suggestion" type="button" data-prompt="Plan a long weekend in Paris from London with museums, cafés and a mid-range budget.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M9.5 21 12 6l2.5 15M8 14h8M10 9.5h4M6 21h12"/></svg>
+              <span>Weekend in Paris</span>
             </button>
-            <button class="suggestion" type="button" data-prompt="Plan a 10 day Europe rail trip from London covering Amsterdam, Berlin and Prague on a backpacker budget.">
-              <span class="suggestion-emoji">🚆</span>
-              <span class="suggestion-body">
-                <strong>Europe by rail</strong>
-                <small>10 days · backpacker</small>
-              </span>
+            <button class="quick suggestion" type="button" data-prompt="Plan a 10 day Europe rail trip from London covering Amsterdam, Berlin and Prague on a backpacker budget.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14" rx="3"/><path d="M5 11h14M8.5 21l1.8-3.5M15.5 21l-1.8-3.5"/></svg>
+              <span>Europe by rail</span>
             </button>
           </div>
         </section>
@@ -127,93 +143,143 @@
         <div class="messages" id="messages"></div>
       </div>
 
-      <!-- ---------- composer ---------- -->
+      <!-- composer -->
       <div class="composer-wrap">
-        <div class="builder" id="builder" hidden>
-          <div class="builder-grid">
-            <label class="field">
-              <span>From</span>
-              <input type="text" id="fFrom" placeholder="Dhaka" autocomplete="off" />
-            </label>
-            <label class="field">
-              <span>To</span>
-              <input type="text" id="fTo" placeholder="Tokyo" autocomplete="off" />
-            </label>
-            <label class="field">
-              <span>Departure</span>
-              <input type="date" id="fDate" />
-            </label>
-            <label class="field field-sm">
-              <span>Days</span>
-              <input type="number" id="fDays" min="1" max="60" placeholder="7" />
-            </label>
-            <label class="field field-sm">
-              <span>Travellers</span>
-              <input type="number" id="fPeople" min="1" max="20" placeholder="2" />
-            </label>
-            <label class="field">
-              <span>Budget</span>
-              <input type="text" id="fBudget" placeholder="$2000" autocomplete="off" />
-            </label>
+        <div class="builder-scrim" id="builderScrim" hidden></div>
+
+        <section class="builder" id="builder" role="group" aria-labelledby="builderTitle" tabindex="-1" hidden>
+          <div class="builder-head">
+            <h2 id="builderTitle">Trip details</h2>
+            <button class="icon-btn sm" id="builderClose" type="button" aria-label="Close trip details">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
           </div>
-          <div class="builder-interests">
-            <span class="field-span">Interests</span>
-            <div class="chips" id="interestChips">
-              <button class="chip" type="button" data-value="food">🍜 Food</button>
-              <button class="chip" type="button" data-value="history">🏛️ History</button>
-              <button class="chip" type="button" data-value="nature">🌿 Nature</button>
-              <button class="chip" type="button" data-value="nightlife">🌃 Nightlife</button>
-              <button class="chip" type="button" data-value="shopping">🛍️ Shopping</button>
-              <button class="chip" type="button" data-value="adventure">🧗 Adventure</button>
-              <button class="chip" type="button" data-value="relaxation">🧘 Relaxation</button>
-            </div>
+
+          <div class="builder-body">
+            <fieldset class="group">
+              <legend>Route</legend>
+              <div class="row row-wide">
+                <label class="field"><span>From</span><input type="text" id="fFrom" placeholder="Delhi" autocomplete="off" /></label>
+                <label class="field"><span>To</span><input type="text" id="fTo" placeholder="Tokyo" autocomplete="off" required /></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="group">
+              <legend>When</legend>
+              <div class="row">
+                <label class="field"><span>Departure</span><input type="date" id="fDate" /></label>
+                <label class="field"><span>Days</span><input type="number" id="fDays" min="1" max="60" step="1" placeholder="7" inputmode="numeric" /></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="group">
+              <legend>Travellers and budget</legend>
+              <div class="row">
+                <label class="field"><span>Travellers</span><input type="number" id="fPeople" min="1" max="20" step="1" placeholder="2" inputmode="numeric" /></label>
+                <label class="field"><span>Budget</span><input type="text" id="fBudget" placeholder="$2000" autocomplete="off" /></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="group group-wide">
+              <legend>Interests</legend>
+              <div class="chips" id="interestChips">
+                <button class="chip" type="button" data-value="food" aria-pressed="false">Food</button>
+                <button class="chip" type="button" data-value="history" aria-pressed="false">History</button>
+                <button class="chip" type="button" data-value="nature" aria-pressed="false">Nature</button>
+                <button class="chip" type="button" data-value="nightlife" aria-pressed="false">Nightlife</button>
+                <button class="chip" type="button" data-value="shopping" aria-pressed="false">Shopping</button>
+                <button class="chip" type="button" data-value="adventure" aria-pressed="false">Adventure</button>
+                <button class="chip" type="button" data-value="relaxation" aria-pressed="false">Relaxation</button>
+              </div>
+            </fieldset>
           </div>
+
           <div class="builder-foot">
             <button class="btn btn-ghost btn-sm" type="button" id="builderClear">Clear</button>
-            <button class="btn btn-soft btn-sm" type="button" id="builderApply">Write my prompt</button>
+            <button class="btn btn-primary btn-sm" type="button" id="builderApply">Use these details</button>
           </div>
-        </div>
+        </section>
 
         <form class="composer" id="composer" autocomplete="off">
-          <button type="button" class="icon-btn composer-tool" id="builderToggle" aria-label="Open trip builder" title="Trip builder">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg>
+          <button type="button" class="btn btn-ghost composer-tool" id="builderToggle" aria-label="Trip details" title="Trip details" aria-expanded="false" aria-controls="builder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg>
+            <span class="btn-label">Details</span>
           </button>
-          <textarea id="input" rows="1" placeholder="Plan a 7 day trip to Tokyo from Dhaka in April, mid-range budget…" aria-label="Describe your trip"></textarea>
-          <button type="submit" class="btn btn-primary send-btn" id="sendBtn" aria-label="Plan trip">
-            <svg class="ico-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+          <textarea id="input" rows="1" enterkeyhint="send" placeholder="Describe your trip — destination, dates, budget or anything else..." aria-label="Describe your trip"></textarea>
+          <button type="submit" class="btn btn-primary send-btn" id="sendBtn" aria-label="Plan trip" title="Plan trip" disabled>
+            <svg class="ico-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
             <span class="spinner" aria-hidden="true"></span>
           </button>
         </form>
+        <p class="composer-hint"><kbd>Enter</kbd> to send &nbsp;·&nbsp; <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</p>
       </div>
     </main>
   </div>
 
-  <!-- ============ SETTINGS ============ -->
-  <div class="modal-scrim" id="settingsScrim" hidden></div>
-  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
-    <div class="modal-head">
-      <div class="modal-heading">
+  <!-- settings drawer -->
+  <div class="drawer-scrim" id="settingsScrim"></div>
+  <aside class="drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+    <div class="drawer-head">
+      <div class="drawer-heading">
         <h2 id="settingsTitle">Settings</h2>
-        <p>Keys you enter here stay in server memory for this browser session only — they are never written to disk.</p>
+        <p>Keys you enter here stay in server memory for this browser session only. They are never written to disk.</p>
       </div>
       <button class="icon-btn" id="settingsClose" type="button" aria-label="Close settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
 
-    <div class="modal-body" id="credList"></div>
+    <div class="drawer-body" id="credList"></div>
 
-    <div class="modal-foot">
+    <div class="drawer-foot">
       <button class="btn btn-ghost btn-sm" id="settingsReset" type="button" title="Discard session keys and fall back to the server .env">Use server .env</button>
       <button class="btn btn-primary btn-sm" id="settingsSave" type="button">
         <span class="btn-label">Save for this session</span>
         <span class="spinner" aria-hidden="true"></span>
       </button>
     </div>
-  </div>
+  </aside>
 
   <!-- toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- loading state, cloned by app.js while a plan is being generated -->
+  <template id="loaderTemplate">
+    <article class="card loader" role="status">
+      <div class="loader-scene" aria-hidden="true">
+        <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet" focusable="false">
+          <g class="scene-beach">
+            <circle class="sc-sun" cx="322" cy="30" r="11"/>
+            <path class="sc-w1" d="M-400 86 C-330 80 -260 92 -190 86 S-50 80 20 86 S160 92 230 86 S370 80 440 86 S580 92 650 86 S760 80 800 86 V300 H-400Z"/>
+            <path class="sc-w2" d="M-400 99 C-340 92 -270 106 -200 99 S-60 92 10 99 S150 106 220 99 S360 92 430 99 S570 106 640 99 S760 92 800 99 V300 H-400Z"/>
+            <path class="sc-w3" d="M-400 112 C-330 105 -260 119 -190 112 S-50 105 20 112 S160 119 230 112 S370 105 440 112 S580 119 650 112 S760 105 800 112 V300 H-400Z"/>
+          </g>
+          <g class="scene-mountain">
+            <circle class="sc-glow" cx="322" cy="30" r="9"/>
+            <path class="sc-far" d="M-400 82 L-340 56 L-280 74 L-220 44 L-150 76 L-90 60 L-30 82 L30 54 L90 72 L140 38 L190 76 L240 58 L300 84 L350 62 L400 80 L460 52 L520 78 L580 58 L640 82 L700 56 L760 74 L800 66 V300 H-400Z"/>
+            <path class="sc-mid" d="M-400 104 L-330 86 L-260 100 L-190 76 L-120 102 L-50 84 L20 106 L90 78 L160 100 L230 74 L300 102 L380 82 L450 104 L520 80 L600 102 L680 84 L760 100 L800 92 V300 H-400Z"/>
+            <path class="sc-near" d="M-400 118 L-300 104 L-200 116 L-100 100 L0 116 L110 102 L220 118 L330 104 L440 118 L550 102 L660 116 L800 106 V300 H-400Z"/>
+          </g>
+          <path id="routePath" class="route-line" d="M44 84 Q200 -28 356 84"/>
+          <circle class="route-dot" cx="44" cy="84" r="4"/>
+          <circle class="route-dot" cx="356" cy="84" r="4"/>
+          <path class="route-plane" d="M-7 -4.5 L9 0 L-7 4.5 L-3.5 0Z">
+            <animateMotion dur="4.8s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .25 1">
+              <mpath href="#routePath"/>
+            </animateMotion>
+          </path>
+        </svg>
+      </div>
+      <div class="loader-body">
+        <div class="loader-row">
+          <p class="loader-title">Planning your trip</p>
+          <span class="loader-time" data-timer>0s</span>
+        </div>
+        <p class="loader-note" data-note>Checking flights, hotels and weather, then writing your itinerary. This usually takes 30 to 90 seconds.</p>
+        <button class="btn btn-ghost btn-sm" type="button" data-stop>Stop waiting</button>
+      </div>
+    </article>
+  </template>
 
   <script src="/static/js/markdown.js"></script>
   <script src="/static/js/app.js"></script>

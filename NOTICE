@@ -1,0 +1,30 @@
+Wayfind
+Copyright (C) 2026 Abhik Kundu
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program (see LICENSE). If not, see <https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------------
+
+Wayfind is a modified version of TravelBrain, a multi-agent AI travel planner:
+
+    TravelBrain-Multi-Agent-AI-Travel-Planner
+    https://github.com/KalyanM45/TravelBrain-Multi-Agent-AI-Travel-Planner
+    Copyright (C) Kalyan M.
+    Licensed under the GNU General Public License v3.0
+
+Modifications by Abhik Kundu, 2026 (GPL-3.0 section 5a): renamed to Wayfind;
+redesigned the frontend (layout, themes, settings drawer, loading and result
+views); added per-session credential handling.
+
+The original copyright notices and the license terms are retained. This work as
+a whole is licensed under GPL-3.0.
